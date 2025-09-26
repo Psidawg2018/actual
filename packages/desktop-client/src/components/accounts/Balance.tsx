@@ -147,9 +147,10 @@ function FilteredBalance({ filteredAmount }: FilteredBalanceProps) {
 
 type MoreBalancesProps = {
   balanceQuery: { name: `balance-query-${string}`; query: Query };
+  account?: AccountEntity;
 };
 
-function MoreBalances({ balanceQuery }: MoreBalancesProps) {
+function MoreBalances({ balanceQuery, account }: MoreBalancesProps) {
   const { t } = useTranslation();
 
   const cleared = useSheetValue<'balance', `balance-query-${string}-cleared`>({
@@ -165,10 +166,18 @@ function MoreBalances({ balanceQuery }: MoreBalancesProps) {
     query: balanceQuery.query.filter({ cleared: false }),
   });
 
+  const clearedDisplay = account?.offbudget ? -(cleared || 0) : cleared || 0;
+  const unclearedDisplay = account?.offbudget
+    ? -(uncleared || 0)
+    : uncleared || 0;
+
   return (
     <>
-      <DetailedBalance name={t('Cleared total:')} balance={cleared ?? 0} />
-      <DetailedBalance name={t('Uncleared total:')} balance={uncleared ?? 0} />
+      <DetailedBalance name={t('Cleared total:')} balance={clearedDisplay} />
+      <DetailedBalance
+        name={t('Uncleared total:')}
+        balance={unclearedDisplay}
+      />
     </>
   );
 }
@@ -223,23 +232,25 @@ export function Balances({
             >
           }
           type="financial"
-        >
-          {props => (
-            <CellValueText
-              {...props}
-              style={{
-                fontSize: 22,
-                fontWeight: 400,
-                color:
-                  props.value < 0
-                    ? theme.errorText
-                    : props.value > 0
+          formatter={value => {
+            const display = account?.offbudget ? -value : value;
+            return (
+              <CellValueText
+                value={display}
+                style={{
+                  fontSize: 22,
+                  fontWeight: 400,
+                  color:
+                    display < 0
+                      ? theme.errorText
+                      : display > 0
                       ? theme.noticeTextLight
                       : theme.pageTextSubdued,
-              }}
-            />
-          )}
-        </CellValue>
+                }}
+              />
+            );
+          }}
+        />
 
         <SvgArrowButtonRight1
           style={{
@@ -256,7 +267,9 @@ export function Balances({
         />
       </Button>
 
-      {showExtraBalances && <MoreBalances balanceQuery={balanceQuery} />}
+      {showExtraBalances && (
+        <MoreBalances balanceQuery={balanceQuery} account={account} />
+      )}
 
       {selectedItems.size > 0 && (
         <SelectedBalance selectedItems={selectedItems} account={account} />

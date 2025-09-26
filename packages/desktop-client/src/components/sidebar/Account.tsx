@@ -41,6 +41,7 @@ import { CellValue } from '@desktop-client/components/spreadsheet/CellValue';
 import { useContextMenu } from '@desktop-client/hooks/useContextMenu';
 import { useDragRef } from '@desktop-client/hooks/useDragRef';
 import { useNotes } from '@desktop-client/hooks/useNotes';
+import { useFormat } from '@desktop-client/hooks/useFormat';
 import { useSyncedPref } from '@desktop-client/hooks/useSyncedPref';
 import { openAccountCloseModal } from '@desktop-client/modals/modalsSlice';
 import { useDispatch } from '@desktop-client/redux';
@@ -91,6 +92,7 @@ export function Account<FieldName extends SheetFields<'account'>>({
   titleAccount,
 }: AccountProps<FieldName>) {
   const { t } = useTranslation();
+  const format = useFormat();
   const type = account
     ? account.closed
       ? 'account-closed'
@@ -234,7 +236,16 @@ export function Account<FieldName extends SheetFields<'account'>>({
                   name
                 )
               }
-              right={<CellValue binding={query} type="financial" />}
+              right={
+                <CellValue
+                  binding={query}
+                  type="financial"
+                  formatter={value => {
+                    const display = account?.offbudget ? -value : value;
+                    return format(display, 'financial');
+                  }}
+                />
+              }
             />
           </Link>
           {account && (
